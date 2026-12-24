@@ -85,6 +85,7 @@
       <div class="card"><button class="power" id="power" role="switch" aria-checked="false" disabled>
         <span><b id="powerText">불러오는 중</b><span class="muted" id="lastRun"></span></span><span class="sw"></span></button></div>
       <button class="row" data-go="edit"><span style="min-width:0"><b id="siteName"></b><p class="url" id="siteUrl"></p></span><span class="muted" style="flex:0 0 auto;padding-left:12px">바꾸기 ›</span></button>
+      <div class="card"><a class="link" id="openList" target="_blank" rel="noopener">글 목록 열기</a></div>
       <h3>찾은 새 글</h3>
       <div class="card" id="recent"><span class="muted">아직 없습니다.</span></div>
     </div>
@@ -118,7 +119,7 @@
         <button class="btn sub" id="testBtn">테스트 알림 보내기</button>
       </div>
       <h3>업데이트 기록</h3>
-      <div class="card"><b>v1.0.1</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 14px">마지막 확인 시각이 틀리게 나오던 문제 수정</p><b>v1.0</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 0">알림 켜고 끄기, 주소 바꾸기, 지금 확인, 찾은 새 글 목록</p></div>
+      <div class="card"><b>v1.0.2</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 14px">핸드폰에서 말머리가 빠지고 전체 갤러리가 열리던 문제 수정, 글 목록 열기 추가</p><b>v1.0.1</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 14px">마지막 확인 시각이 틀리게 나오던 문제 수정</p><b>v1.0</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 0">알림 켜고 끄기, 주소 바꾸기, 지금 확인, 찾은 새 글 목록</p></div>
     </div>
   </section>
 </div>
@@ -279,11 +280,17 @@
   const ago = iso => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 6e4)); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; };
 
   function needToken(){ if (token()) return false; toast('먼저 깃허브 키를 넣어 주세요.'); if ($('edit').classList.contains('hidden') && $('setup').classList.contains('hidden')) go('setup'); return true; }
+  // 디시 PC 주소는 아이폰에서 열면 말머리가 빠지므로 모바일 주소로 연다
+  function phoneUrl(url){
+    const u = new URL(url), id = u.searchParams.get('id'), head = u.searchParams.get('search_head');
+    if (u.hostname !== 'gall.dcinside.com' || !id) return url;
+    return 'https://m.dcinside.com/' + (u.pathname.startsWith('/mini/') ? 'mini/' : 'board/') + encodeURIComponent(id) + (head ? '?headid=' + encodeURIComponent(head) : '');
+  }
   function draw(){
     $('power').disabled = busy || !cfg;
     $('power').setAttribute('aria-checked', String(!!cfg.on));
     $('powerText').textContent = cfg.on ? '알림 켜짐' : '알림 꺼짐';
-    $('siteName').textContent = cfg.name; $('siteUrl').textContent = cfg.url;
+    $('siteName').textContent = cfg.name; $('siteUrl').textContent = cfg.url; $('openList').href = phoneUrl(cfg.url);
   }
   async function put(change){
     if (busy) return false;

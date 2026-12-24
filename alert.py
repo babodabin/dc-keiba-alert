@@ -31,12 +31,30 @@ def send(title, message, link):
         pass
 
 
+def pc_url(url):
+    """디시 모바일 주소를 넣어도 PC 주소로 바꿔 읽는다."""
+    u, q = urlsplit(url), parse_qs(urlsplit(url).query)
+    m = re.match(r"/(board|mini)/(\w+)/?$", u.path)
+    if u.netloc != "m.dcinside.com" or not m:
+        return url
+    kind = "mini" if m[1] == "mini" else "mgallery"
+    args = {"id": m[2], **({"search_head": q["headid"][0]} if q.get("headid") else {})}
+    return f"https://gall.dcinside.com/{kind}/board/lists/?" + urlencode(args)
+
+
+def phone_url(url, no=""):
+    """디시 PC 주소는 아이폰에서 열면 말머리가 빠지므로 모바일 주소로 바꾼다."""
+    u, q = urlsplit(url), parse_qs(urlsplit(url).query)
+    if u.netloc != "gall.dcinside.com" or not q.get("id"):
+        return url
+    kind = "mini" if u.path.startswith("/mini/") else "board"
+    head = q.get("search_head", [""])[0]
+    return f"https://m.dcinside.com/{kind}/{q['id'][0]}" + (f"/{no}" if no else "") + (f"?headid={head}" if head else "")
+
+
 def dc_posts(url, page):
     """디시 PC 주소: 글 번호와 시각을 정확히 읽는다."""
-    u = urlsplit(url)
-    gid = parse_qs(u.query).get("id", [""])[0]
-    view = u.path.replace("/lists", "/view")
-    return [{"key": n, "title": t, "posted": d, "link": f"https://{u.netloc}{view}?" + urlencode({"id": gid, "no": n})}
+    return [{"key": n, "title": t, "posted": d, "link": phone_url(url, n)}
             for n, head, t, d in parse(page) if "공지" not in head]
 
 
@@ -80,9 +98,11 @@ def find_new(cfg, state, page):
 def main():
     status = {"topic": bool(TOPIC), "error": ""}
     cfg = load("settings.json", {})
+    if cfg.get("url"):
+        cfg["url"] = pc_url(cfg["url"])
     if os.environ.get("TEST") == "true":
         if TOPIC:
-            send("테스트 알림", "알림이 잘 연결됐습니다.", cfg.get("url", "https://ntfy.sh"))
+            send("테스트 알림", "알림이 잘 연결됐습니다.", phone_url(cfg.get("url", "https://ntfy.sh")))
         print("테스트 알림:", "보냄" if TOPIC else "NTFY_TOPIC 없음")
     if not cfg.get("on"):
         print("알림 꺼짐")
@@ -94,7 +114,7 @@ def main():
             raise ValueError(f"사이트 응답 {code}")
         new, state = find_new(cfg, load("alert_state.json", {}), page)
         if TOPIC and len(new) > MAX_EACH:
-            send(f"{cfg['name']} 새 글 {len(new)}개", "\n".join(p["title"] for p in new[-MAX_EACH:]), cfg["url"])
+            send(f"{cfg['name']} 새 글 {len(new)}개", "\n".join(p["title"] for p in new[-MAX_EACH:]), phone_url(cfg["url"]))
         elif TOPIC:
             for p in new:
                 send(cfg["name"], p["title"], p["link"])

@@ -1,5 +1,5 @@
 // ★ 파일을 고쳐 올릴 때마다 이 숫자를 하나 올리면 휴대폰이 새 버전을 받는다
-const CACHE = 'app-v2';
+const CACHE = 'app-v3';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

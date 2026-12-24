@@ -10,9 +10,12 @@ KST = timezone(timedelta(hours=9))
 END = datetime(2026, 12, 25, 20, 40, tzinfo=KST)  # 하루 측정이 끝나는 시각
 STATE, LOG = "state.json", "delay.csv"
 
+BUSY_URL = "https://gall.dcinside.com/board/lists/?id=comic_new6"  # 글이 많은 갤러리로 지연 측정
+BUSY_STATE, BUSY_LOG = "state_comic.json", "delay_comic.csv"
 
-def fetch():
-    req = urllib.request.Request(URL, headers={"User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9"})
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ko-KR,ko;q=0.9"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.status, r.read().decode("utf-8", "replace")
@@ -54,16 +57,41 @@ def record(posts, now):
     return new
 
 
-if __name__ == "__main__":
+def record_busy(posts, now):
+    """글이 많은 갤러리는 확인 한 번을 한 줄로 요약해 적는다."""
+    newest = max(p[0] for p in posts)
+    if os.path.exists(BUSY_STATE):
+        last = json.load(open(BUSY_STATE))["last"]
+        new = [p for p in posts if p[0] > last and p[3]]
+        if new:
+            late = [(now - datetime.strptime(p[3], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST)).total_seconds() / 60 for p in new]
+            first = not os.path.exists(BUSY_LOG)
+            with open(BUSY_LOG, "a", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                if first:
+                    w.writerow(["확인 시각", "새 글 수", "평균 늦은 분", "최대 늦은 분", "첫 페이지 넘침"])
+                w.writerow([now.strftime("%Y-%m-%d %H:%M:%S"), len(new), round(sum(late) / len(late), 1),
+                            round(max(late), 1), "예" if min(p[0] for p in posts) > last + 1 else "아니오"])
+    json.dump({"last": newest}, open(BUSY_STATE, "w"))
+
+
+def run(name, url, save):
     now = datetime.now(KST)
-    if now > END:
-        print("측정이 끝났습니다.")
-        sys.exit(0)
-    status, page = fetch()
+    status, page = fetch(url)
     posts = parse(page)
-    print("HTTP", status, "| 글", len(posts), "| 확인", now.strftime("%H:%M:%S"))
+    print(name, "| HTTP", status, "| 글", len(posts), "| 확인", now.strftime("%H:%M:%S"))
+    for p in posts[:3]:
+        print("  ", *p, sep=" | ")
     if not posts:
         print(page[:800])
-        sys.exit(1)
-    for p in record(posts, now):
-        print("새 글:", *p, sep=" | ")
+        return False
+    save(posts, now)
+    return True
+
+
+if __name__ == "__main__":
+    if datetime.now(KST) > END:
+        print("측정이 끝났습니다.")
+        sys.exit(0)
+    ok = [run("경마", URL, record), run("만화갤", BUSY_URL, record_busy)]
+    sys.exit(0 if all(ok) else 1)

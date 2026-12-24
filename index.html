@@ -118,7 +118,7 @@
         <button class="btn sub" id="testBtn">테스트 알림 보내기</button>
       </div>
       <h3>업데이트 기록</h3>
-      <div class="card"><b>v1.0</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 0">알림 켜고 끄기, 주소 바꾸기, 지금 확인, 찾은 새 글 목록</p></div>
+      <div class="card"><b>v1.0.1</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 14px">마지막 확인 시각이 틀리게 나오던 문제 수정</p><b>v1.0</b> <span class="muted">2026-12-24</span><p class="muted" style="margin:6px 0 0">알림 켜고 끄기, 주소 바꾸기, 지금 확인, 찾은 새 글 목록</p></div>
     </div>
   </section>
 </div>
@@ -302,7 +302,7 @@
   }
   async function load(){
     try {
-      const [s, st, rc, runs] = await Promise.all([file('settings.json'), file('status.json'), file('recent.json'), gh('actions/runs?per_page=5&status=completed')]);
+      const [s, st, rc, runs] = await Promise.all([file('settings.json'), file('status.json'), file('recent.json'), gh('actions/workflows/check.yml/runs?per_page=1&status=completed')]);
       if (busy) return;
       cfg = s.data; draw();
       const last = runs && runs.workflow_runs[0];

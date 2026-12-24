@@ -1,8 +1,13 @@
-name: 경마 새 글 확인
+name: 새 글 확인
 on:
   schedule:
     - cron: "2-59/5 * * * *"
   workflow_dispatch:
+    inputs:
+      test:
+        description: 테스트 알림 보내기
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -13,13 +18,27 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - run: python3 check.py
+      - uses: actions/checkout@v5
+        with:
+          ref: data
+          path: data
+      - name: 새 글 알림
+        run: python3 alert.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST: ${{ inputs.test }}
+      - name: 지연 측정 (12월 25일까지)
+        continue-on-error: true
+        working-directory: data
+        run: python3 ../check.py
       - name: 기록 저장
         if: always()
+        working-directory: data
         run: |
           git add -A
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "새 글 기록"
-          git push
+          git commit -qm "기록"
+          git pull -q --rebase origin data
+          git push -q origin HEAD:data

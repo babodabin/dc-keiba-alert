@@ -59,6 +59,7 @@ def record(posts, now):
 
 def record_busy(posts, now):
     """글이 많은 갤러리는 확인 한 번을 한 줄로 요약해 적는다."""
+    posts = [p for p in posts if "공지" not in p[1]]  # 위에 고정된 공지는 뺀다
     newest = max(p[0] for p in posts)
     if os.path.exists(BUSY_STATE):
         last = json.load(open(BUSY_STATE))["last"]

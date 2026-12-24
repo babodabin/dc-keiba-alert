@@ -16,7 +16,7 @@ jobs:
       - run: python3 check.py
       - name: 기록 저장
         run: |
-          git add -A -- '*.json' '*.csv'
+          git add -A
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
